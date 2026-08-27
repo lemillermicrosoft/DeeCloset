@@ -611,8 +611,10 @@ function ItemRack.IterateSwapList(setname, disableSound)
 							swap[k] = nil
 						end
 					end
-				elseif inv==(i+1) and ItemRack.SameID(swap[k+1],ItemRack.GetID(i)) then
+				elseif inv==(i+1) and ItemRack.SameEnhanced(swap[k+1],ItemRack.GetID(i)) then
 					-- item is in other slot and other slot wants to go to this one
+					-- DeeCloset #1: use SameEnhanced so we don't shuffle a same-name but
+					-- different-gem/enchant variant into a slot that wanted the other one.
 					ItemRack.Debug("Equip", "IterateSwapList executing localized inner-slot shuffle from slot", i, "to", i+1)
 					if set.old then
 						if set.old[i] == nil then set.old[i] = ItemRack.GetID(i) end
@@ -758,6 +760,10 @@ function ItemRack.IsSetEquipped(setname,exact)
 		local set = ItemRackUser.Sets[setname].equip
 		local id
 		local same = ItemRack.SameID
+		-- DeeCloset #1: for the "is my current slot item satisfying the set's item?"
+		-- check we need enchant+gem awareness. SameID (base-only) makes two variants
+		-- of the same-name item appear interchangeable and short-circuits the swap.
+		local sameEnhanced = ItemRack.SameEnhanced
 		
 		-- Special handling for Trinkets and Rings to allow swapped slots
 		local check11_12 = (set[11] and set[12])
@@ -770,17 +776,17 @@ function ItemRack.IsSetEquipped(setname,exact)
 				id = ItemRack.GetID(i)
 				local match = false
 				
-				if (exact and set[i]==id) or (not exact and same(set[i],id)) then
+				if (exact and set[i]==id) or (not exact and sameEnhanced(set[i],id)) then
 					match = true
 				elseif not exact then
 					-- Try cross-slot check for Rings (11/12)
 					if (i==11 or i==12) and check11_12 then
 						local otherID = ItemRack.GetID(i==11 and 12 or 11)
-						if same(set[i], otherID) then match = true end
+						if sameEnhanced(set[i], otherID) then match = true end
 					-- Try cross-slot check for Trinkets (13/14)
 					elseif (i==13 or i==14) and check13_14 then
 						local otherID = ItemRack.GetID(i==13 and 14 or 13)
-						if same(set[i], otherID) then match = true end
+						if sameEnhanced(set[i], otherID) then match = true end
 					end
 				end
 				
@@ -809,8 +815,8 @@ function ItemRack.IsSetEquipped(setname,exact)
 						local ready = ItemRack.ItemNearReady(currentBaseID, i, currentCustomTime)
 						local active = ItemRack.AutoQueueItemToEquip(i, currentBaseID, enable, ready, setname)
 						if currentInQueue then
-							match = not active or same(active, id)
-						elseif match and active and not same(active, id) then
+							match = not active or sameEnhanced(active, id)
+						elseif match and active and not sameEnhanced(active, id) then
 							match = false
 						end
 					elseif match then
