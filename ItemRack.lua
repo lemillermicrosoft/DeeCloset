@@ -1507,6 +1507,27 @@ function ItemRack.SameExactID(id1,id2)
 	return f1 == f2
 end
 
+-- takes two ItemRack-style IDs and returns true if they share the same base itemID,
+-- enchant, and all gem slots. Deliberately IGNORES suffix / unique / trailing fields
+-- so this is safe to use across item-string format differences (Classic vs TBC)
+-- without being fooled by two same-named items that differ only in gems or enchants.
+--
+-- Purpose (DeeCloset fix #1): decide whether the currently-equipped item in a slot
+-- satisfies the set's requested item. SameID (base-only) says YES for two Bulwark
+-- of Kings with different gems, causing the swap to no-op. SameExactID would say
+-- NO even if only the trailing level field differs. This is the goldilocks middle.
+function ItemRack.SameEnhanced(id1,id2)
+	if not id1 or not id2 or id1==0 or id2==0 then return false end
+	local aItem,aEnch,aG1,aG2,aG3 = ItemRack.GetEnhancements(id1)
+	local bItem,bEnch,bG1,bG2,bG3 = ItemRack.GetEnhancements(id2)
+	if not aItem or not bItem then return false end
+	return aItem == bItem
+	   and (aEnch or 0) == (bEnch or 0)
+	   and (aG1   or 0) == (bG1   or 0)
+	   and (aG2   or 0) == (bG2   or 0)
+	   and (aG3   or 0) == (bG3   or 0)
+end
+
 -- takes an ItemRack-style ID and returns the name, texture, equipslot and quality
 function ItemRack.GetInfoByID(id)
 	local name,texture,equip,quality
